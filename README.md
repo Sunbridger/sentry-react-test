@@ -25,6 +25,8 @@ React 19 + Vite + TypeScript 的前端错误上报冒烟测试站，部署在 Gi
 
 验证方法：打开线上页面 → 点击按钮 → 回到 Sentry Issues，按 `environment:github-pages` 筛选，确认事件与页面显示的 event id 一致。
 
+> 测试站专用：`beforeSend` 会给每个事件追加唯一指纹，并关闭客户端 `Dedupe` 集成，**每次点击都会生成独立 issue**，便于逐条核对上报。生产项目不要照搬这个配置，否则同类错误无法聚合。
+
 ## 错误类型
 
 | # | 按钮 | 上报方式 |
