@@ -75,3 +75,126 @@ export async function triggerFetch500(): Promise<string> {
     })
   }
 }
+
+/** 8. 资源加载失败：图片 404。资源错误不会自动上报，需监听 error 后手动上报 */
+export function triggerResourceError(): Promise<string> {
+  return new Promise((resolve) => {
+    const img = new Image()
+    const url = `./missing-asset-${Date.now()}.png`
+
+    img.onerror = () => {
+      resolve(
+        Sentry.captureException(new Error('资源加载失败：图片返回 404'), {
+          level: 'error',
+          tags: { ...demoTag, flow: 'resource-load' },
+          extra: { url, resourceType: 'image' },
+        }),
+      )
+    }
+    img.onload = () => resolve('')
+
+    img.src = url
+  })
+}
+
+/** 9. JSON 解析失败：非法字符串触发 SyntaxError，手动上报 */
+export function triggerJsonParseError(): string {
+  const payload = '{"orderId":"ORDER-2026-004","amount":1299,}'
+
+  try {
+    JSON.parse(payload)
+  } catch (error) {
+    return Sentry.captureException(error, {
+      level: 'error',
+      tags: { ...demoTag, flow: 'json-parse' },
+      extra: { payload },
+    })
+  }
+
+  return ''
+}
+
+class PaymentError extends Error {
+  code: string
+
+  constructor(message: string, code: string, options?: ErrorOptions) {
+    super(message, options)
+    this.name = 'PaymentError'
+    this.code = code
+  }
+}
+
+/** 10. 自定义业务错误：带 cause 与业务字段，手动上报 */
+export function triggerBusinessError(): string {
+  try {
+    throw new PaymentError('支付失败：渠道返回签名错误', 'PAYMENT_SIGNATURE_INVALID', {
+      cause: new Error('HMAC mismatch'),
+    })
+  } catch (error) {
+    return Sentry.captureException(error, {
+      level: 'error',
+      tags: { ...demoTag, flow: 'payment', payment_code: 'PAYMENT_SIGNATURE_INVALID' },
+      extra: { orderId: 'ORDER-2026-002', channel: 'wechat' },
+    })
+  }
+}
+
+/** 11. Promise 拒绝非 Error 值：reason 是普通对象，由 unhandledrejection 自动捕获 */
+export function triggerNonErrorRejection(): void {
+  void Promise.reject({
+    code: 'E_PAYMENT_TIMEOUT',
+    message: '支付渠道 30s 未响应',
+    orderId: 'ORDER-2026-003',
+  })
+}
+
+function recurse(depth: number): number {
+  return recurse(depth + 1)
+}
+
+/** 12. 递归栈溢出：无限递归触发 RangeError，自动捕获 */
+export function triggerStackOverflow(): never {
+  recurse(0)
+  throw new Error('不可达：递归未溢出')
+}
+
+/** 13. DOMException：非法选择器触发 SyntaxError，自动捕获 */
+export function triggerDomException(): never {
+  document.querySelector('article[data-demo="')
+  throw new Error('不可达：非法选择器未抛错')
+}
+
+async function settleOrder(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  throw new Error('异步结算失败：await 之后未捕获')
+}
+
+/** 14. async/await 未捕获：异步函数内部 throw，由 unhandledrejection 自动捕获 */
+export function triggerAsyncAwaitError(): void {
+  void settleOrder()
+}
+
+/** 15. 接口超时：AbortController 1s 超时中断 httpbin 的 10s 延迟接口 */
+export async function triggerFetchTimeout(): Promise<string> {
+  const url = 'https://httpbin.org/delay/10'
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 1000)
+
+  try {
+    await fetch(url, { cache: 'no-store', signal: controller.signal })
+    return ''
+  } catch (cause) {
+    const aborted = cause instanceof DOMException && cause.name === 'AbortError'
+    const error = new Error(
+      aborted ? '接口请求超时：1s 内未响应' : '接口请求失败：网络不可达',
+    )
+    error.name = aborted ? 'TimeoutError' : 'NetworkError'
+    return Sentry.captureException(error, {
+      level: 'error',
+      tags: { ...demoTag, flow: 'fetch-timeout', reason: aborted ? 'timeout' : 'network' },
+      extra: { url, timeoutMs: 1000, cause: String(cause) },
+    })
+  } finally {
+    clearTimeout(timer)
+  }
+}

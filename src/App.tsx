@@ -1,9 +1,17 @@
 import { useCallback, useState } from 'react'
 import * as Sentry from '@sentry/react'
 import {
+  triggerAsyncAwaitError,
+  triggerBusinessError,
   triggerCaptureException,
   triggerCaptureMessage,
+  triggerDomException,
   triggerFetch500,
+  triggerFetchTimeout,
+  triggerJsonParseError,
+  triggerNonErrorRejection,
+  triggerResourceError,
+  triggerStackOverflow,
   triggerSyncError,
   triggerTimeoutError,
   triggerUnhandledRejection,
@@ -100,6 +108,84 @@ const DEMOS: Demo[] = [
     triggerLabel: '请求接口',
     mode: 'manual',
     run: () => triggerFetch500(),
+  },
+  {
+    key: 'resource',
+    index: '08',
+    title: '资源加载失败',
+    description: '图片返回 404，监听 error 事件后手动上报；资源错误不会自动上报。',
+    triggerLabel: '加载图片',
+    mode: 'manual',
+    run: () => triggerResourceError(),
+  },
+  {
+    key: 'json-parse',
+    index: '09',
+    title: 'JSON 解析失败',
+    description: 'JSON.parse 非法字符串触发 SyntaxError，catch 后手动上报。',
+    triggerLabel: '解析 JSON',
+    mode: 'manual',
+    run: () => triggerJsonParseError(),
+  },
+  {
+    key: 'business',
+    index: '10',
+    title: '自定义业务错误',
+    description: 'PaymentError 携带 cause 与错误码，手动上报完整业务上下文。',
+    triggerLabel: '支付失败',
+    mode: 'manual',
+    run: () => triggerBusinessError(),
+  },
+  {
+    key: 'non-error-rejection',
+    index: '11',
+    title: 'Promise 拒绝非 Error',
+    description: 'Promise.reject 的 reason 是普通对象，由 unhandledrejection 自动捕获。',
+    triggerLabel: '拒绝对象',
+    mode: 'auto',
+    run: () => {
+      triggerNonErrorRejection()
+      return ''
+    },
+  },
+  {
+    key: 'stack-overflow',
+    index: '12',
+    title: '递归栈溢出',
+    description: '无限递归触发 RangeError: Maximum call stack size exceeded。',
+    triggerLabel: '递归溢出',
+    mode: 'auto',
+    run: () => triggerStackOverflow(),
+  },
+  {
+    key: 'dom-exception',
+    index: '13',
+    title: 'DOMException',
+    description: '非法 CSS 选择器让 querySelector 抛出 SyntaxError。',
+    triggerLabel: '非法查询',
+    mode: 'auto',
+    run: () => triggerDomException(),
+  },
+  {
+    key: 'async-await',
+    index: '14',
+    title: 'async/await 未捕获',
+    description: 'async 函数在 await 之后 throw，没有 catch，由 unhandledrejection 捕获。',
+    triggerLabel: '异步失败',
+    mode: 'auto',
+    run: () => {
+      triggerAsyncAwaitError()
+      return ''
+    },
+  },
+  {
+    key: 'fetch-timeout',
+    index: '15',
+    title: '接口超时',
+    description: 'AbortController 1s 超时中断 httpbin 的 10s 延迟接口，上报 TimeoutError。',
+    triggerLabel: '请求超时',
+    mode: 'manual',
+    run: () => triggerFetchTimeout(),
   },
 ]
 

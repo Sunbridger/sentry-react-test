@@ -4,7 +4,7 @@ React 19 + Vite + TypeScript 的前端错误上报冒烟测试站，部署在 Gi
 
 **https://sunbridger.github.io/sentry-react-test/**
 
-页面提供 7 个按钮，每类按钮触发一种典型前端错误，用于验证浏览器端到 Sentry SaaS 的上报链路。
+页面提供 15 个按钮，每类按钮触发一种典型前端错误，用于验证浏览器端到 Sentry SaaS 的上报链路。
 
 ## Sentry 关联
 
@@ -38,6 +38,14 @@ React 19 + Vite + TypeScript 的前端错误上报冒烟测试站，部署在 Gi
 | 05 | 手动 captureMessage | warning 级别消息事件 |
 | 06 | React 渲染崩溃 | `Sentry.ErrorBoundary` 捕获，可恢复 |
 | 07 | 接口 500 | 请求 `httpbin.org/status/500`，非 2xx 上报 `ApiError` |
+| 08 | 资源加载失败 | 图片 404，监听 `error` 后手动上报（资源错误不会自动上报） |
+| 09 | JSON 解析失败 | `JSON.parse` 非法字符串触发 `SyntaxError`，手动上报 |
+| 10 | 自定义业务错误 | `PaymentError extends Error`，带 `cause` 与业务字段，手动上报 |
+| 11 | Promise 拒绝非 Error | `Promise.reject(对象)`，由 `unhandledrejection` 自动捕获 |
+| 12 | 递归栈溢出 | 无限递归触发 `RangeError`，自动捕获 |
+| 13 | DOMException | 非法选择器让 `querySelector` 抛出 `SyntaxError`，自动捕获 |
+| 14 | async/await 未捕获 | async 函数在 `await` 后 throw，由 `unhandledrejection` 捕获 |
+| 15 | 接口超时 | `AbortController` 1s 超时，上报 `TimeoutError` |
 
 ## 本地开发
 
