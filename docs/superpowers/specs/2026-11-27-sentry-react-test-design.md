@@ -26,7 +26,7 @@
 
 - 不做真实后端
 - 不接入 Performance/Tracing、Session Replay、Feedback Widget
-- 不上传 sourcemap（后续作为可选增强，需 `SENTRY_AUTH_TOKEN`）
+- 不上传 sourcemap（后续已接入，见 `2026-11-27-sourcemap-upload-design.md`）
 - 不做 Sentry 登录态集成（前端 SDK 用 DSN 即可，无需 OAuth）
 
 ## 约束

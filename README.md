@@ -61,6 +61,18 @@ gh api -X POST repos/Sunbridger/sentry-react-test/pages \
   -f build_type=workflow
 ```
 
-## 可选增强
+## Sourcemap
 
-当前未上传 sourcemap，线上堆栈显示的是压缩后的行列号。若需要还原源码，可接入 `@sentry/vite-plugin`：在 GitHub Secrets 配置 `SENTRY_AUTH_TOKEN`，构建时设置 `SENTRY_AUTH_TOKEN` / `SENTRY_ORG` / `SENTRY_PROJECT` 环境变量，并让插件上传 sourcemap。
+构建使用 `build.sourcemap: 'hidden'`：生成 `.map` 但不写 `sourceMappingURL` 注释，浏览器不会请求；`@sentry/vite-plugin` 在 `vite build` 结束时上传到 Sentry，上传成功后用 `filesToDeleteAfterUpload` 立即从 `dist/` 删除，Pages 产物中不含 `.map`。
+
+- 插件只在存在 `SENTRY_AUTH_TOKEN` 时启用；本地无 token 构建照常，只是不上传
+- `release` 使用 `VITE_RELEASE`（CI 为 commit SHA），必须与 SDK 的 `release` 完全一致
+- 上传失败时 map 不会被删除，便于排查
+
+CI 需要仓库 Secret `SENTRY_AUTH_TOKEN`：Sentry → Settings → Auth Tokens 创建 Organization Token（scope `org:ci`），然后：
+
+```bash
+gh secret set SENTRY_AUTH_TOKEN --repo Sunbridger/sentry-react-test
+```
+
+验证：push 后 Actions 日志出现 sourcemap 上传成功；触发错误后 Sentry Issue 与事件 API（`entries[exception].data.values[].stacktrace.frames`）显示 `src/...` 源码位置，而不是 `assets/index-*.js:1:xxxx`。
