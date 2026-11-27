@@ -4,7 +4,7 @@ React 19 + Vite + TypeScript 的前端错误上报冒烟测试站，部署在 Gi
 
 **https://sunbridger.github.io/sentry-react-test/**
 
-页面提供 15 个按钮，每类按钮触发一种典型前端错误，用于验证浏览器端到 Sentry SaaS 的上报链路。
+页面提供 19 个按钮，每类按钮触发一种典型前端错误，用于验证浏览器端到 Sentry SaaS 的上报链路。
 
 ## Sentry 关联
 
@@ -35,17 +35,35 @@ React 19 + Vite + TypeScript 的前端错误上报冒烟测试站，部署在 Gi
 | 02 | 未捕获 Promise | `unhandledrejection` 自动捕获 |
 | 03 | 异步回调异常 | `setTimeout` 内 throw，自动捕获 |
 | 04 | 手动 captureException | 带 tags / extra / 业务上下文 |
-| 05 | 手动 captureMessage | warning 级别消息事件 |
-| 06 | React 渲染崩溃 | `Sentry.ErrorBoundary` 捕获，可恢复 |
-| 07 | 接口 500 | 请求 `httpbin.org/status/500`，非 2xx 上报 `ApiError` |
-| 08 | 资源加载失败 | 图片 404，监听 `error` 后手动上报（资源错误不会自动上报） |
-| 09 | JSON 解析失败 | `JSON.parse` 非法字符串触发 `SyntaxError`，手动上报 |
-| 10 | 自定义业务错误 | `PaymentError extends Error`，带 `cause` 与业务字段，手动上报 |
-| 11 | Promise 拒绝非 Error | `Promise.reject(对象)`，由 `unhandledrejection` 自动捕获 |
-| 12 | 递归栈溢出 | 无限递归触发 `RangeError`，自动捕获 |
-| 13 | DOMException | 非法选择器让 `querySelector` 抛出 `SyntaxError`，自动捕获 |
-| 14 | async/await 未捕获 | async 函数在 `await` 后 throw，由 `unhandledrejection` 捕获 |
-| 15 | 接口超时 | `AbortController` 1s 超时，上报 `TimeoutError` |
+| 05 | 渲染期异常 L1 | Level 1 组件 render 期 throw，`componentStack` 从本层开始 |
+| 06 | 手动 captureMessage | warning 级别消息事件 |
+| 07 | React 渲染崩溃 | Level 2 组件渲染期 throw，`Sentry.ErrorBoundary` 捕获，可恢复 |
+| 08 | 接口 500 | 请求 `httpbin.org/status/500`，非 2xx 上报 `ApiError` |
+| 09 | 资源加载失败 | 图片 404，监听 `error` 后手动上报（资源错误不会自动上报） |
+| 10 | 渲染期异常 L2 | Level 2 组件 render 期 throw，`componentStack` 比 L1 多一层 |
+| 11 | JSON 解析失败 | `JSON.parse` 非法字符串触发 `SyntaxError`，手动上报 |
+| 12 | 自定义业务错误 | `PaymentError extends Error`，带 `cause` 与业务字段，手动上报 |
+| 13 | Promise 拒绝非 Error | `Promise.reject(对象)`，由 `unhandledrejection` 自动捕获 |
+| 14 | 递归栈溢出 | 无限递归触发 `RangeError`，自动捕获 |
+| 15 | 渲染期异常 L3 | Level 3 组件 render 期 throw，`componentStack` 深度为 3 |
+| 16 | DOMException | 非法选择器让 `querySelector` 抛出 `SyntaxError`，自动捕获 |
+| 17 | async/await 未捕获 | async 函数在 `await` 后 throw，由 `unhandledrejection` 捕获 |
+| 18 | 接口超时 | `AbortController` 1s 超时，上报 `TimeoutError` |
+| 19 | 渲染期异常 L4 | Level 4 组件 render 期 throw，`componentStack` 深度最深 |
+
+## 组件层级
+
+每个错误类型是一个独立组件，位于 `src/demos/`；它们按四层真实组件树嵌套（`src/demos/Levels.tsx`）：
+
+```
+App
+└─ Level1 (01–05)
+   └─ Level2 (06–10)
+      └─ Level3 (11–15)
+         └─ Level4 (16–19)
+```
+
+层级 wrapper 使用 Fragment，不产生额外 DOM，页面网格布局不变。05/07/10/15/19 是渲染期异常，点击后组件在 render 阶段 throw，可在 Sentry 事件的 `componentStack` 中对比不同层级的祖先链深度。事件回调类错误（如 01、03、11）的 JS 堆栈不含 React 组件层级，只有发生位置的文件差异。
 
 ## 本地开发
 

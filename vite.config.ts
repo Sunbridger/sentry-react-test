@@ -32,5 +32,11 @@ export default defineConfig({
     target: 'es2022',
     // 生成 sourcemap 但不写 sourceMappingURL 注释，浏览器不会请求
     sourcemap: 'hidden',
+    // 保留函数名，确保生产环境 componentStack 里显示真实组件名而不是压缩后的短名
+    rolldownOptions: {
+      output: {
+        keepNames: true,
+      },
+    },
   },
 })
