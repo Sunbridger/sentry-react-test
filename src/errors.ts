@@ -106,7 +106,7 @@ export function triggerJsonParseError(): string {
   } catch (error) {
     return Sentry.captureException(error, {
       level: 'error',
-      tags: { ...demoTag, flow: 'json-parse' },
+      tags: { ...demoTag, flow: 'json-parse', expected: 'true' },
       extra: { payload },
     })
   }
