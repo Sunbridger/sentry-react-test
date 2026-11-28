@@ -7,7 +7,7 @@ const meta: DemoMeta = {
   key: 'non-error-rejection',
   index: '13',
   title: 'Promise 拒绝非 Error',
-  description: 'Promise.reject 的 reason 是普通对象，由 unhandledrejection 自动捕获。',
+  description: 'Promise.reject 的 reason 是普通对象，捕获后转成 PaymentError 上报。',
   triggerLabel: '拒绝对象',
 }
 

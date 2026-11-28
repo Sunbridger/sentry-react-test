@@ -7,7 +7,7 @@ const meta: DemoMeta = {
   key: 'resource',
   index: '09',
   title: '资源加载失败',
-  description: '图片返回 404，监听 error 事件后手动上报；资源错误不会自动上报。',
+  description: '图片加载失败，监听 error 事件后手动上报；资源错误不会自动上报。',
   triggerLabel: '加载图片',
 }
 

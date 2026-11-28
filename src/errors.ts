@@ -48,6 +48,18 @@ export function triggerCaptureMessage(): string {
   })
 }
 
+class ApiError extends Error {
+  status: number
+  url: string
+
+  constructor(message: string, status: number, url: string) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.url = url
+  }
+}
+
 /** 6. fetch 接口 500：非 2xx 时手动上报 ApiError */
 export async function triggerFetch500(): Promise<string> {
   const url = 'https://httpbin.org/status/500'
@@ -56,8 +68,7 @@ export async function triggerFetch500(): Promise<string> {
     const response = await fetch(url, { cache: 'no-store' })
 
     if (!response.ok) {
-      const error = new Error(`接口请求失败：HTTP ${response.status}`)
-      error.name = 'ApiError'
+      const error = new ApiError(`接口请求失败：HTTP ${response.status}`, response.status, url)
       return Sentry.captureException(error, {
         level: 'error',
         tags: { ...demoTag, flow: 'fetch-500', http_status: String(response.status) },
@@ -76,22 +87,50 @@ export async function triggerFetch500(): Promise<string> {
   }
 }
 
-/** 8. 资源加载失败：图片 404。资源错误不会自动上报，需监听 error 后手动上报 */
+/** 8. 资源加载失败：资源错误不会自动上报，需监听 error 后手动上报 */
 export function triggerResourceError(): Promise<string> {
   return new Promise((resolve) => {
     const img = new Image()
-    const url = `./missing-asset-${Date.now()}.png`
+    const assetPath = './missing-asset.png'
+    // 查询串只用于绕过 404 缓存，资源身份由 assetPath 保持稳定
+    const url = `${assetPath}?t=${Date.now()}`
+    const startedAt = Date.now()
+
+    const settle = (eventId: string, timer: ReturnType<typeof setTimeout>) => {
+      clearTimeout(timer)
+      img.onload = null
+      img.onerror = null
+      img.onabort = null
+      resolve(eventId)
+    }
+
+    const timer = setTimeout(() => {
+      // 请求被阻塞或无响应：不上报，避免无依据的异常
+      settle('', timer)
+    }, 8000)
 
     img.onerror = () => {
-      resolve(
-        Sentry.captureException(new Error('资源加载失败：图片返回 404'), {
+      // img.src 由浏览器解析为绝对地址，是本次失败请求的唯一可靠证据
+      const absoluteUrl = img.src
+      const error = new Error(`资源加载失败：图片未能加载（${absoluteUrl}）`)
+      error.name = 'ResourceLoadError'
+      settle(
+        Sentry.captureException(error, {
           level: 'error',
-          tags: { ...demoTag, flow: 'resource-load' },
-          extra: { url, resourceType: 'image' },
+          tags: {
+            ...demoTag,
+            flow: 'resource-load',
+            resource_type: 'image',
+            resource_url: absoluteUrl,
+          },
+          extra: { url, resourcePath: assetPath, elapsedMs: Date.now() - startedAt },
         }),
+        timer,
       )
     }
-    img.onload = () => resolve('')
+
+    img.onabort = () => settle('', timer)
+    img.onload = () => settle('', timer)
 
     img.src = url
   })
@@ -139,13 +178,29 @@ export function triggerBusinessError(): string {
   }
 }
 
-/** 11. Promise 拒绝非 Error 值：reason 是普通对象，由 unhandledrejection 自动捕获 */
-export function triggerNonErrorRejection(): void {
-  void Promise.reject({
+/** 11. Promise 拒绝非 Error 值：拒绝普通对象后捕获，转成 PaymentError 上报 */
+export async function triggerNonErrorRejection(): Promise<string> {
+  const payload = {
     code: 'E_PAYMENT_TIMEOUT',
     message: '支付渠道 30s 未响应',
     orderId: 'ORDER-2026-003',
-  })
+  }
+
+  try {
+    await Promise.reject(payload)
+  } catch (cause) {
+    const error = new PaymentError(payload.message, payload.code, {
+      cause,
+    })
+
+    return Sentry.captureException(error, {
+      level: 'error',
+      tags: { ...demoTag, flow: 'payment', payment_code: payload.code },
+      extra: { orderId: payload.orderId, reason: payload },
+    })
+  }
+
+  return ''
 }
 
 function recurse(depth: number): number {

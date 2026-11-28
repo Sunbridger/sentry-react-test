@@ -59,7 +59,12 @@ function App() {
       }
 
       if (result instanceof Promise) {
-        void result.then((eventId) => finishLog(id, eventId))
+        void result
+          .then((eventId) => finishLog(id, eventId))
+          .catch((error: unknown) => {
+            finishLog(id, '')
+            Sentry.captureException(error)
+          })
         return
       }
 
