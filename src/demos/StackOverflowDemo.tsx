@@ -7,7 +7,8 @@ const meta: DemoMeta = {
   key: 'stack-overflow',
   index: '14',
   title: '递归栈溢出',
-  description: '无限递归触发 RangeError: Maximum call stack size exceeded。',
+  description:
+    '无限递归触发 RangeError: Maximum call stack size exceeded。预期错误：页面会短暂无响应，每次点击新增一条独立 issue。',
   triggerLabel: '递归溢出',
 }
 

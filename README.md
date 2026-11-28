@@ -27,6 +27,8 @@ React 19 + Vite + TypeScript 的前端错误上报冒烟测试站，部署在 Gi
 
 > 测试站专用：`beforeSend` 会给每个事件追加唯一指纹，并关闭客户端 `Dedupe` 集成，**每次点击都会生成独立 issue**，便于逐条核对上报。生产项目不要照搬这个配置，否则同类错误无法聚合。
 
+> 预期错误：14 号「递归溢出」的 `RangeError: Maximum call stack size exceeded` 是刻意演示项，用于验证 Sentry 能自动捕获浏览器原生栈溢出，**不做代码修复**（`recurse` 无 base case 是该演示的前提）。点击后页面会短暂无响应；受上面的唯一指纹影响，每次点击会新增一条独立 issue。Sentry 侧将该 issue 标记为预期/测试产物，并在项目入站过滤中忽略仅限本项目的同 message 事件，事件数据仍可在「Ignored / All events」中查到，不属于线上故障。
+
 ## 错误类型
 
 | # | 按钮 | 上报方式 |
@@ -44,7 +46,7 @@ React 19 + Vite + TypeScript 的前端错误上报冒烟测试站，部署在 Gi
 | 11 | JSON 解析失败 | `JSON.parse` 非法字符串触发 `SyntaxError`，手动上报 |
 | 12 | 自定义业务错误 | `PaymentError extends Error`，带 `cause` 与业务字段，手动上报 |
 | 13 | Promise 拒绝非 Error | `Promise.reject(对象)`，由 `unhandledrejection` 自动捕获 |
-| 14 | 递归栈溢出 | 无限递归触发 `RangeError`，自动捕获 |
+| 14 | 递归栈溢出 | 无限递归触发 `RangeError`，自动捕获；**预期错误**，详见「错误类型」上方说明 |
 | 15 | 渲染期异常 L3 | Level 3 组件 render 期 throw，`componentStack` 深度为 3 |
 | 16 | DOMException | 非法选择器让 `querySelector` 抛出 `SyntaxError`，自动捕获 |
 | 17 | async/await 未捕获 | async 函数在 `await` 后 throw，由 `unhandledrejection` 捕获 |
