@@ -4,7 +4,7 @@ React 19 + Vite + TypeScript 的前端错误上报冒烟测试站，部署在 Gi
 
 **https://sunbridger.github.io/sentry-react-test/**
 
-页面提供 29 个按钮，每类按钮触发一种典型前端错误，用于验证浏览器端到 Sentry SaaS 的上报链路。其中 20–29 号每张卡片内置多种真实写法，连续点击可在同一错误类型的不同代码位置之间轮换。
+页面提供 32 个按钮，每类按钮触发一种典型前端错误，用于验证浏览器端到 Sentry SaaS 的上报链路。其中 20–29 号每张卡片内置多种真实写法，连续点击可在同一错误类型的不同代码位置之间轮换；30–32 号是跨文件、跨状态的复杂排查场景，每次点击会按脚本走完整个故障链路，并上报一条带状态快照的事件。
 
 ## Sentry 关联
 
@@ -62,8 +62,13 @@ React 19 + Vite + TypeScript 的前端错误上报冒烟测试站，部署在 Gi
 | 27 | QuotaExceededError 配额耗尽 | `localStorage` / `sessionStorage` 写满后继续写入，2 种写法轮换 |
 | 28 | Worker 运行时错误 | Blob Worker 内 throw / Worker 内 ReferenceError / 脚本 404，3 种写法轮换 |
 | 29 | AbortError 主动取消 | 预取消信号 / 请求途中 abort / `AbortSignal.any` 组合信号中取消，3 种写法轮换 |
+| 30 | 结算报价竞态 | 慢请求晚到覆盖新报价，提交时读取已失效优惠明细；事件带 cart / quote / request 快照 |
+| 31 | 登出后缓存污染 | 心跳精简资料覆盖完整资料 + 登出不清缓存；切换账号后权限校验崩溃，事件带缓存形状与会话世代 |
+| 32 | 上传重复提交 | 双击让两个异步回调按下标操作同一队列；后一次回写越界，前一次误标其他任务 |
 
 20–29 号每张卡片会显示当前是第几种写法，点击后立即触发并自动切到下一种；上报记录标题会带上「第几种 / 总种数 + 写法名」，便于在 Sentry 中对照不同的 JS 堆栈。
+
+30–32 号的代码拆在 `src/scenarios/` 下的多个文件里，按钮只负责触发整条脚本；事件 `extra` 带完整状态快照，`breadcrumbs` 记录状态迁移顺序，便于在 Sentry 中还原故障链路。
 
 ## 组件层级
 
@@ -74,10 +79,30 @@ App
 └─ Level1 (01–05)
    └─ Level2 (06–10)
       └─ Level3 (11–15)
-         └─ Level4 (16–29)
+         └─ Level4 (16–32)
 ```
 
-层级 wrapper 使用 Fragment，不产生额外 DOM，页面网格布局不变。05/07/10/15/19 是渲染期异常，点击后组件在 render 阶段 throw，可在 Sentry 事件的 `componentStack` 中对比不同层级的祖先链深度。事件回调类错误（如 01、03、11）的 JS 堆栈不含 React 组件层级，只有发生位置的文件差异。20–29 不是渲染期异常，统一放在 Level4 末尾，仅用于保持按钮编号顺序；它们的堆栈差异来自触发写法本身，与组件层级无关。
+层级 wrapper 使用 Fragment，不产生额外 DOM，页面网格布局不变。05/07/10/15/19 是渲染期异常，点击后组件在 render 阶段 throw，可在 Sentry 事件的 `componentStack` 中对比不同层级的祖先链深度。事件回调类错误（如 01、03、11）的 JS 堆栈不含 React 组件层级，只有发生位置的文件差异。20–32 不是渲染期异常，统一放在 Level4 末尾，仅用于保持按钮编号顺序；它们的堆栈差异来自触发写法或故障链路本身，与组件层级无关。
+
+## 复杂场景与排查提示
+
+### 30 结算报价竞态
+
+- **根因**：慢请求返回后没有校验 `requestKey`，直接把旧报价写入状态；购物车随后又应用了优惠券并切换到顺丰，导致报价与购物车脱节。
+- **排查线索**：`extra.requestOrder` 中请求的完成顺序与发起顺序相反；`mismatches.coupon / shipping` 为 `true`；`quote.breakdown.discount` 为 `null` 而 `cart.coupon` 仍存在。
+- **可选改造**：为每次请求生成序号或 `AbortController`，落地前丢弃过期响应；以购物车快照为 key 做缓存（如 React Query 的 queryKey）；在写入前校验 `quote.requestKey` 与最新请求一致；用 reducer 把 `cart / quote / request` 收敛成带状态机的单一状态。
+
+### 31 登出后缓存污染
+
+- **根因**：在线心跳只写 `userId / name / lastSeen`，却整体覆盖了完整资料；登出没有清缓存；权限校验又回退到任意最近缓存，并用类型断言掩盖了缺失的 `permissions`。
+- **排查线索**：`extra.cacheShape` 只有 `userId / name / lastSeen`；`mismatch.cacheOwner` 与 `sessionUser` 不同；`generationJump` 说明期间发生过账号切换。
+- **可选改造**：登出时清空缓存；缓存键使用 `userId + session.generation`；心跳单独存放 presence，不覆盖完整 profile；把缓存值建模为 `FullProfile | ProfilePresence` 并用类型守卫读取；权限 gate 在资料未就绪时返回 loading，而不是回退到其他用户的缓存。
+
+### 32 上传重复提交
+
+- **根因**：提交入口没有幂等保护；任务按下标定位；两个并发提交拿到同一个下标，完成后又按下标 `splice` 和回写，前一次误标后续任务，后一次读到 `undefined`。
+- **排查线索**：`extra.submits` 为 2、`activePollers` 异常归零；`tasks` 为空但上传只完成一次；`breadcrumbs` 中两次提交携带相同的 `index` 和 `taskId`。
+- **可选改造**：提交按钮加 `isSubmitting` 锁或禁用态；任务用 `id` 查找和更新，移除按下标 `splice`；队列改为 `Map<id, task>` 或不可变更新；只允许一个 poller 运行；用 `useReducer` 让状态迁移可追踪。
 
 ## 本地开发
 

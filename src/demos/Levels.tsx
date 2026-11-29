@@ -4,6 +4,7 @@ import { AsyncAwaitDemo } from './AsyncAwaitDemo'
 import { BusinessErrorDemo } from './BusinessErrorDemo'
 import { CaptureExceptionDemo } from './CaptureExceptionDemo'
 import { CaptureMessageDemo } from './CaptureMessageDemo'
+import { CheckoutRaceDemo } from './CheckoutRaceDemo'
 import { DataCloneErrorDemo } from './DataCloneErrorDemo'
 import { DomExceptionDemo } from './DomExceptionDemo'
 import { Fetch500Demo } from './Fetch500Demo'
@@ -11,6 +12,7 @@ import { FetchTimeoutDemo } from './FetchTimeoutDemo'
 import { JsonParseErrorDemo } from './JsonParseErrorDemo'
 import { NetworkFailureDemo } from './NetworkFailureDemo'
 import { NonErrorRejectionDemo } from './NonErrorRejectionDemo'
+import { ProfileCacheDemo } from './ProfileCacheDemo'
 import { QuotaExceededErrorDemo } from './QuotaExceededErrorDemo'
 import { RangeErrorDemo } from './RangeErrorDemo'
 import { ReactCrashDemo } from './ReactCrashDemo'
@@ -25,6 +27,7 @@ import { SyncErrorDemo } from './SyncErrorDemo'
 import { TimeoutErrorDemo } from './TimeoutErrorDemo'
 import { TypeErrorDemo } from './TypeErrorDemo'
 import { UnhandledRejectionDemo } from './UnhandledRejectionDemo'
+import { UploadDoubleSubmitDemo } from './UploadDoubleSubmitDemo'
 import { URIErrorDemo } from './URIErrorDemo'
 import { WorkerErrorDemo } from './WorkerErrorDemo'
 
@@ -88,6 +91,9 @@ function Level4() {
       <QuotaExceededErrorDemo />
       <WorkerErrorDemo />
       <AbortErrorDemo />
+      <CheckoutRaceDemo />
+      <ProfileCacheDemo />
+      <UploadDoubleSubmitDemo />
     </>
   )
 }
