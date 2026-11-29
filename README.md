@@ -4,7 +4,7 @@ React 19 + Vite + TypeScript 的前端错误上报冒烟测试站，部署在 Gi
 
 **https://sunbridger.github.io/sentry-react-test/**
 
-页面提供 19 个按钮，每类按钮触发一种典型前端错误，用于验证浏览器端到 Sentry SaaS 的上报链路。
+页面提供 29 个按钮，每类按钮触发一种典型前端错误，用于验证浏览器端到 Sentry SaaS 的上报链路。其中 20–29 号每张卡片内置多种真实写法，连续点击可在同一错误类型的不同代码位置之间轮换。
 
 ## Sentry 关联
 
@@ -52,6 +52,18 @@ React 19 + Vite + TypeScript 的前端错误上报冒烟测试站，部署在 Gi
 | 17 | async/await 未捕获 | async 函数在 `await` 后 throw，由 `unhandledrejection` 捕获 |
 | 18 | 接口超时 | `AbortController` 1s 超时，上报 `TimeoutError` |
 | 19 | 渲染期异常 L4 | Level 4 组件 render 期 throw，`componentStack` 深度最深 |
+| 20 | TypeError 类型错误 | 调用缺失方法 / 解构 null / 读取 null 下标 / 循环引用序列化，4 种写法轮换 |
+| 21 | ReferenceError 引用错误 | 未注入全局变量 / const TDZ / `super()` 前访问 `this`，3 种写法轮换 |
+| 22 | RangeError 范围错误 | `new Array(-1)` / `toFixed(101)` / Invalid Date 转 ISO，3 种写法轮换 |
+| 23 | URIError 编解码错误 | 非法转义 / 孤立百分号 / 孤立代理项编码，3 种写法轮换 |
+| 24 | AggregateError 聚合错误 | `Promise.any` 全部拒绝 / 同步 throw / await 后 throw，3 种写法轮换 |
+| 25 | 网络请求失败 | DNS 无法解析 / CORS 拒绝 / 非 HTTP 协议，均呈现为 `TypeError: Failed to fetch` |
+| 26 | DataCloneError 克隆失败 | `postMessage` / `history.pushState` / `structuredClone` 传入函数，3 种写法轮换 |
+| 27 | QuotaExceededError 配额耗尽 | `localStorage` / `sessionStorage` 写满后继续写入，2 种写法轮换 |
+| 28 | Worker 运行时错误 | Blob Worker 内 throw / Worker 内 ReferenceError / 脚本 404，3 种写法轮换 |
+| 29 | AbortError 主动取消 | 预取消信号 / 请求途中 abort / `AbortSignal.any` 组合信号中取消，3 种写法轮换 |
+
+20–29 号每张卡片会显示当前是第几种写法，点击后立即触发并自动切到下一种；上报记录标题会带上「第几种 / 总种数 + 写法名」，便于在 Sentry 中对照不同的 JS 堆栈。
 
 ## 组件层级
 
@@ -62,10 +74,10 @@ App
 └─ Level1 (01–05)
    └─ Level2 (06–10)
       └─ Level3 (11–15)
-         └─ Level4 (16–19)
+         └─ Level4 (16–29)
 ```
 
-层级 wrapper 使用 Fragment，不产生额外 DOM，页面网格布局不变。05/07/10/15/19 是渲染期异常，点击后组件在 render 阶段 throw，可在 Sentry 事件的 `componentStack` 中对比不同层级的祖先链深度。事件回调类错误（如 01、03、11）的 JS 堆栈不含 React 组件层级，只有发生位置的文件差异。
+层级 wrapper 使用 Fragment，不产生额外 DOM，页面网格布局不变。05/07/10/15/19 是渲染期异常，点击后组件在 render 阶段 throw，可在 Sentry 事件的 `componentStack` 中对比不同层级的祖先链深度。事件回调类错误（如 01、03、11）的 JS 堆栈不含 React 组件层级，只有发生位置的文件差异。20–29 不是渲染期异常，统一放在 Level4 末尾，仅用于保持按钮编号顺序；它们的堆栈差异来自触发写法本身，与组件层级无关。
 
 ## 本地开发
 

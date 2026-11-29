@@ -1,13 +1,20 @@
+import { AbortErrorDemo } from './AbortErrorDemo'
+import { AggregateErrorDemo } from './AggregateErrorDemo'
 import { AsyncAwaitDemo } from './AsyncAwaitDemo'
 import { BusinessErrorDemo } from './BusinessErrorDemo'
 import { CaptureExceptionDemo } from './CaptureExceptionDemo'
 import { CaptureMessageDemo } from './CaptureMessageDemo'
+import { DataCloneErrorDemo } from './DataCloneErrorDemo'
 import { DomExceptionDemo } from './DomExceptionDemo'
 import { Fetch500Demo } from './Fetch500Demo'
 import { FetchTimeoutDemo } from './FetchTimeoutDemo'
 import { JsonParseErrorDemo } from './JsonParseErrorDemo'
+import { NetworkFailureDemo } from './NetworkFailureDemo'
 import { NonErrorRejectionDemo } from './NonErrorRejectionDemo'
+import { QuotaExceededErrorDemo } from './QuotaExceededErrorDemo'
+import { RangeErrorDemo } from './RangeErrorDemo'
 import { ReactCrashDemo } from './ReactCrashDemo'
+import { ReferenceErrorDemo } from './ReferenceErrorDemo'
 import { RenderErrorDepth1Demo } from './RenderErrorDepth1Demo'
 import { RenderErrorDepth2Demo } from './RenderErrorDepth2Demo'
 import { RenderErrorDepth3Demo } from './RenderErrorDepth3Demo'
@@ -16,7 +23,10 @@ import { ResourceErrorDemo } from './ResourceErrorDemo'
 import { StackOverflowDemo } from './StackOverflowDemo'
 import { SyncErrorDemo } from './SyncErrorDemo'
 import { TimeoutErrorDemo } from './TimeoutErrorDemo'
+import { TypeErrorDemo } from './TypeErrorDemo'
 import { UnhandledRejectionDemo } from './UnhandledRejectionDemo'
+import { URIErrorDemo } from './URIErrorDemo'
+import { WorkerErrorDemo } from './WorkerErrorDemo'
 
 /**
  * 四层真实组件嵌套，每层用 Fragment 包装，不影响网格布局。
@@ -68,6 +78,16 @@ function Level4() {
       <AsyncAwaitDemo />
       <FetchTimeoutDemo />
       <RenderErrorDepth4Demo />
+      <TypeErrorDemo />
+      <ReferenceErrorDemo />
+      <RangeErrorDemo />
+      <URIErrorDemo />
+      <AggregateErrorDemo />
+      <NetworkFailureDemo />
+      <DataCloneErrorDemo />
+      <QuotaExceededErrorDemo />
+      <WorkerErrorDemo />
+      <AbortErrorDemo />
     </>
   )
 }

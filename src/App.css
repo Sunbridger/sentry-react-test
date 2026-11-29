@@ -116,6 +116,24 @@ h1 {
   line-height: 1.6;
 }
 
+.demo-variant {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: -6px 0 16px;
+  padding: 9px 11px;
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.demo-variant small {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
 .btn {
   align-self: flex-start;
   padding: 8px 14px;
